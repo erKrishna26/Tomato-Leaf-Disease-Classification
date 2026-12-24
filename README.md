@@ -1,108 +1,163 @@
-# Tomato Leaf Disease Classification using SqueezeNet and SE Attention
+# Tomato Leaf Disease Classification with SqueezeNet
 
-This project focuses on multi-class classification of tomato leaf diseases using deep learning and image processing. The main aim was to build a lightweight model and check whether channel attention can improve the classification of visually similar and minority disease classes.
+This project looks at whether a compact SqueezeNet model can classify tomato leaf diseases and whether Squeeze-and-Excitation (SE) attention helps on visually similar classes. The repository contains a baseline SqueezeNet1.1 notebook, a modified SqueezeNet1.1 + SE notebook, and the saved novel-model checkpoint.
 
-## Project Overview
+The presentation associated with this work describes two related experiments. They use different class setups and should not be read as one single dataset or one single training run.
 
-A baseline SqueezeNet1.1 model was first implemented for tomato leaf disease classification. A second model was then developed by adding a Squeeze-and-Excitation (SE) attention block after the SqueezeNet feature extractor.
+## Visual overview
 
-The baseline model achieved 90.24% test accuracy, while the proposed SqueezeNet1.1 + SE model achieved 95.44% test accuracy.
+![Dataset overview](assets/dataset_description.png)
 
-## Dataset
+![Baseline architecture](assets/baseline.png)
 
-The project uses a tomato leaf multi-class image classification dataset with 8 classes.
+![Proposed architecture](assets/proposed.png)
 
-The classes are:
+![Classification report](assets/classification_report.png)
 
-1. Early Blight
-2. Healthy
-3. Late Blight
-4. Leaf Miner
-5. Magnesium Deficiency
-6. Nitrogen Deficiency
-7. Potassium Deficiency
-8. Spotted Wilt Virus
+## Results at a glance
 
-The test set contains 461 samples.
+| Experiment | Setup | Presentation-reported test accuracy |
+|---|---|---:|
+| Model 1 | 8-class tomato dataset; baseline SqueezeNet1.1 | 90.24% |
+| Model 1 | 8-class tomato dataset; SqueezeNet1.1 + SE | 95.44% |
+| Model 2 | 10-class Tomato Leaves Dataset; modified SqueezeNet1.1 | 98% |
 
-The images were resized and normalized before training. Training images were augmented using random resized cropping, horizontal and vertical flipping, rotation and color jitter.
+The Model 1 slides are not entirely consistent: one section reports baseline 90.24% and the conclusion reports 94.14%. The README and repository keep the 95.44% proposed-model result and identify those baseline figures as presentation inconsistencies rather than choosing one silently.
 
-## Method
+## Project workflow
 
-The complete workflow was implemented using Python and PyTorch.
+1. Prepare a dataset in ImageFolder-style `train`, `val`, and `test` folders.
+2. Resize and normalize images, with augmentation applied during training.
+3. Train the standard SqueezeNet1.1 baseline.
+4. Add an SE block to the feature representation for the proposed Model 1.
+5. Save the best checkpoint based on validation performance.
+6. Evaluate on the test split using accuracy and a per-class classification report.
 
-The main steps were:
+### Model 1: 8-class experiment
 
-1. Image preprocessing and augmentation.
-2. SqueezeNet1.1 used as the baseline feature extractor.
-3. Extraction of high-level feature maps from the SqueezeNet Fire modules.
-4. Addition of an SE attention block to the proposed model.
-5. Channel-wise feature recalibration using global average pooling and fully connected layers.
-6. Classification of the eight disease classes using a lightweight classifier head.
-7. Comparison of the baseline and proposed models using accuracy, precision, recall and F1-score.
+The presentation describes an 8-class tomato leaf dataset and 461 test samples. It lists these classes:
 
-## Baseline Model
+- Early Blight
+- Healthy
+- Late Blight
+- Leaf Miner
+- Magnesium Deficiency
+- Nitrogen Deficiency
+- Potassium Deficiency
+- Spotted Wilt Virus
 
-The baseline uses SqueezeNet1.1 as the feature extractor.
+The proposed setup places an SE block (512 channels, reduction ratio 16) between the SqueezeNet feature extractor and classifier head. The presentation-reported setup includes AdamW, cosine annealing learning-rate scheduling, mixed-precision training, augmentation, and cross-entropy loss. The experimental setup slide also says 50 epochs with Adam; because the slides differ, notebook configuration is the final source for reproducibility.
 
-SqueezeNet was selected because it provides a relatively lightweight convolutional architecture while still learning useful visual features from images.
+### Model 2: 10-class experiment
 
-The final feature representation is passed through a classifier head to predict the eight disease classes.
+The presentation also describes a separate 10-class Tomato Leaves Dataset by Huang and Chang (2020), available through Mendeley Data:
 
-**Test Accuracy: 90.24%**
+- Dataset: “Dataset of Tomato Leaves”
+- Mendeley Data V1
+- DOI: `10.17632/ngdgg79rzb.1`
 
-## Proposed Model
+This experiment covers nine diseases plus healthy:
 
-The proposed model adds a Squeeze-and-Excitation (SE) attention block to the SqueezeNet1.1 feature extractor.
+| Class | Total | Train | Test |
+|---|---:|---:|---:|
+| Bacterial Spot (TBS) | 1,702 | 1,361 | 341 |
+| Early Blight (TEB) | 800 | 640 | 160 |
+| Late Blight (TLB) | 1,528 | 1,222 | 306 |
+| Leaf Mold (TLM) | 762 | 609 | 153 |
+| Septoria Leaf Spot (TSLS) | 1,417 | 1,133 | 284 |
+| Two Spotted Spider Mite (TTSSM) | 1,341 | 1,072 | 269 |
+| Target Spot (TTS) | 1,124 | 899 | 225 |
+| Yellow Leaf Curl Virus (TYLCV) | 4,286 | 3,428 | 858 |
+| Mosaic Virus (TMV) | 299 | 239 | 60 |
+| Healthy (TH) | 1,272 | 1,017 | 255 |
+| **Total** | **14,531** | **11,620** | **2,911** |
 
-The SE block first applies global average pooling to the feature maps. The resulting channel information is passed through two fully connected layers with ReLU and Sigmoid activation. The resulting weights are used to rescale the feature channels.
+For this 10-class setup, the presentation describes pretrained SqueezeNet1.1 with ImageNet weights, `conv10` modified for 10 outputs, bilinear resizing to 227 × 227, 30 epochs, Adam, learning rate 0.004, and batch size 128. It reports approximately 727.6k parameters, a 2.7 MB model size, 98% test accuracy, and 0.99 healthy-class recall.
 
-This allows the network to give more importance to useful channels and reduce the contribution of less useful ones.
+## Dataset availability
 
-**Test Accuracy: 95.44%**
+**The dataset is not included in this repository.** It should be obtained separately and used according to its source terms. The presentation and report are not included in the GitHub repository either.
 
-**Improvement over baseline: +5.20 percentage points**
+The 8-class dataset source and split package described in the presentation are not available for redistribution here. The 10-class source is identified above, but repository users are responsible for obtaining it independently.
 
-## Results
+## Repository files
 
-| Model | Test Accuracy | Macro F1 |
-|---|---:|---:|
-| SqueezeNet1.1 | 90.24% | 0.90 |
-| SqueezeNet1.1 + SE | 95.44% | 0.95 |
+- `notebooks/baseline.ipynb` - baseline SqueezeNet1.1 training and evaluation.
+- `notebooks/novel_final.ipynb` - proposed SqueezeNet1.1 + SE training and evaluation.
+- `models/best_novel.pth` - saved novel-model checkpoint.
+- `assets/` - project figures used in this README.
+- `LICENSE` - repository license.
 
-The proposed model also improved the F1-score for several classes.
+## Getting started
 
-| Class | Baseline F1 | Proposed F1 |
-|---|---:|---:|
-| Early Blight | 0.91 | 0.98 |
-| Healthy | 0.85 | 1.00 |
-| Late Blight | 0.86 | 0.96 |
-| Leaf Miner | 0.93 | 0.94 |
-| Magnesium Deficiency | 0.97 | 0.99 |
-| Nitrogen Deficiency | 0.95 | 0.95 |
-| Potassium Deficiency | 0.93 | 0.93 |
-| Spotted Wilt Virus | 0.80 | 0.92 |
+### Requirements
 
-The largest F1-score improvement was observed for Spotted Wilt Virus, increasing from 0.80 to 0.92.
+- Python 3
+- PyTorch
+- torchvision
+- NumPy
+- pandas
+- Matplotlib
+- seaborn
+- scikit-learn
+- tqdm
 
-## Why SE Attention
+A CUDA-enabled GPU is optional. CPU execution is possible but will be slower.
 
-A normal convolutional network learns many feature channels, but all channels are not equally useful for every image.
+### Dataset layout
 
-The SE block was added to make the model learn the importance of each channel. This is useful in tomato leaf images because different diseases can have similar visual patterns, while some disease characteristics may appear only in specific regions or feature channels.
+The notebooks expect `DATASET_ROOT` to point to a root containing `train`, `val`, and `test` directories:
 
-The results show that adding channel attention improved the overall classification performance compared with the baseline SqueezeNet model.
+```text
+<dataset-root>/
+├── train/
+├── val/
+└── test/
+```
 
-## Project Contribution
+Each split should contain one subdirectory per class. For example:
 
-The main contribution of this project was the modification of a lightweight SqueezeNet1.1 architecture with an SE attention mechanism and its evaluation against the original baseline.
+```text
+train/
+├── Early_Blight/
+├── Healthy/
+└── Late_Blight/
+```
 
-The project also involved studying the complete image classification workflow, including image preprocessing, augmentation, CNN feature extraction, attention mechanisms, model training and class-wise evaluation.
+Set the variable in the notebook or in the Jupyter kernel environment. The notebooks do not contain machine-specific paths.
 
-## Key Learning
+Example in PowerShell:
 
-This project provided practical experience in applying deep learning to image classification problems. It helped in understanding how convolutional feature extraction works, how attention can improve feature selection, and how class-wise precision, recall and F1-score can reveal improvements that are not visible from accuracy alone.
+```powershell
+$env:DATASET_ROOT = "C:\path\to\dataset-root"
+jupyter notebook
+```
 
-## Technologies
+Example in Linux/macOS:
 
-Python, PyTorch, Torchvision, NumPy, Pandas, Matplotlib, Deep Learning, CNN, SqueezeNet, Squeeze-and-Excitation Attention, Image Classification, Image Augmentation
+```bash
+export DATASET_ROOT="/path/to/dataset-root"
+jupyter notebook
+```
+
+Open `notebooks/baseline.ipynb` or `notebooks/novel_final.ipynb`, run the setup cells, and continue through preprocessing, training, and evaluation. The novel notebook saves `best_novel.pth` in the current working directory. If the repository layout is used, place or move the checkpoint under `models/` for a consistent project layout.
+
+## Notes on the presentation
+
+The presentation reports several different baseline figures and slightly different training settings. This README avoids presenting those differences as a single definitive experiment:
+
+- One Model 1 results section reports baseline 90.24% and proposed 95.44%.
+- The conclusion reports baseline 94.14% and proposed 95.44%, for a stated gain of 1.30 percentage points.
+- The experimental setup slide says Adam for 50 epochs, while an objectives/advantages section mentions AdamW, cosine annealing, and AMP.
+
+The corresponding notebooks should be treated as the executable reference for the exact setup used.
+
+## Future work
+
+The presentation identifies CBAM or ECA-Net attention, field-captured datasets, multi-crop support, ONNX/TFLite deployment, and ViT hybrids as possible next steps.
+
+## References
+
+- Iandola, F. N. et al., “SqueezeNet: AlexNet-Level Accuracy with 50x Fewer Parameters and <0.5MB Model Size,” 2016.
+- Hu, J., Shen, L., and Sun, G., “Squeeze-and-Excitation Networks,” CVPR, 2018.
+- Huang, Mei-Ling and Chang, Ya-Han, “Dataset of Tomato Leaves,” Mendeley Data V1, 2020. DOI: `10.17632/ngdgg79rzb.1`.
